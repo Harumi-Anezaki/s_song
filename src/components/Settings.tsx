@@ -39,7 +39,7 @@ const AppSettings: React.FC = () => {
         }
         alert('データをインポートしました。反映させるためにリロードします。');
         window.location.reload();
-      } catch (err) {
+      } catch {
         alert('インポートに失敗しました。');
       }
     };

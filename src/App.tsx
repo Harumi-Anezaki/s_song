@@ -4,7 +4,6 @@ import { Video, Database, HardDrive, Settings } from 'lucide-react';
 import { useAppStore } from './store/appStore';
 import './App.css';
 
-// Placeholder components for routing
 import YouTubeSearch from './components/YouTubeSearch';
 import LinkedDB from './components/LinkedDB';
 import MainDB from './components/MainDB';

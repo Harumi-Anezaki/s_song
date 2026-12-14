@@ -2,15 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { useViewStore } from '../store/viewStore';
 import { useDataStore } from '../store/dataStore';
 import DataTable from './DataTable';
+import LinkedDBSettingsPanel from './LinkedDBSettingsPanel';
 import type { ViewSetting } from '../types';
 import { v4 as uuidv4 } from 'uuid';
-import { Plus, Settings2, Trash2, Copy, Edit3, AlignLeft, Search as SearchIcon, GripVertical } from 'lucide-react';
+import { Plus, Settings2, Trash2, Copy, Edit3, AlignLeft, Search as SearchIcon } from 'lucide-react';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import type { DragEndEvent } from '@dnd-kit/core';
-import { arrayMove, SortableContext, sortableKeyboardCoordinates, horizontalListSortingStrategy, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { SortableContext, sortableKeyboardCoordinates, horizontalListSortingStrategy } from '@dnd-kit/sortable';
 import { SortableItem } from './SortableItem';
-import FilterSortBuilder from './FilterSortBuilder';
-import { hydrateSong, hydrateSinger } from '../utils/dataStoreUtils';
+import { processLinkedViewData } from '../utils/dataStoreUtils';
 
 const LinkedDB: React.FC = () => {
   const { views, addView, updateView, deleteView, lastOpenedViewId, setLastOpenedViewId, reorderViews } = useViewStore();
@@ -100,16 +100,6 @@ const LinkedDB: React.FC = () => {
     }
   };
 
-  const handleDragEndColumns = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (over && active.id !== over.id && activeView) {
-      const oldIndex = activeView.columns.findIndex((c) => c.id === active.id);
-      const newIndex = activeView.columns.findIndex((c) => c.id === over.id);
-      const newCols = arrayMove(activeView.columns, oldIndex, newIndex);
-      updateView(activeView.id, { columns: newCols.map((c, i) => ({ ...c, order: i })) });
-    }
-  };
-
   const toggleWrap = () => {
     if (activeView) {
       updateView(activeView.id, { wrapText: !activeView.wrapText });
@@ -129,61 +119,7 @@ const LinkedDB: React.FC = () => {
     );
   }
 
-  // Filter raw data locally for "Search" and apply activeView filters/sorts
-  let processedData: any[] = [];
-  if (activeView) {
-    const hydratedSongs = songs.map(s => hydrateSong(s, singers, songs));
-    const hydratedSingers = singers.map(s => hydrateSinger(s, songs));
-    processedData = activeView.sourceDb === 'songs' ? hydratedSongs : hydratedSingers;
-    
-    // Apply Filters
-    if (activeView.filters.length > 0) {
-      processedData = processedData.filter(item => {
-        const results = activeView.filters.map(f => {
-          const val = item[f.columnId];
-          const target = f.value.toString().toLowerCase();
-          const strVal = String(val).toLowerCase();
-          switch (f.operator) {
-            case 'contains': return strVal.includes(target);
-            case 'equals': return strVal === target;
-            case 'greaterThan': return Number(val) > Number(f.value);
-            case 'lessThan': return Number(val) < Number(f.value);
-            default: return true;
-          }
-        });
-        return activeView.filterOperator === 'AND' ? results.every(r => r) : results.some(r => r);
-      });
-    }
-
-    // Apply Local Search
-    if (localSearch.trim()) {
-      const lowerSearch = localSearch.toLowerCase();
-      processedData = processedData.filter((item: any) => {
-        const titleProp = activeView.sourceDb === 'songs' ? item.title : item.name;
-        return String(titleProp).toLowerCase().includes(lowerSearch);
-      });
-    }
-
-    // Apply Sorts
-    if (activeView.sorts.length > 0) {
-      processedData.sort((a, b) => {
-        for (const sort of activeView.sorts) {
-          const aVal = a[sort.columnId];
-          const bVal = b[sort.columnId];
-          if (aVal === bVal) continue;
-          const aIsNum = typeof aVal === 'number';
-          const bIsNum = typeof bVal === 'number';
-          
-          let compare = 0;
-          if (aIsNum && bIsNum) compare = aVal - bVal;
-          else compare = String(aVal).localeCompare(String(bVal));
-          
-          return sort.direction === 'asc' ? compare : -compare;
-        }
-        return 0;
-      });
-    }
-  }
+  const processedData = processLinkedViewData(activeView, songs, singers, localSearch);
 
   return (
     <div className="linked-db-container" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
@@ -257,30 +193,10 @@ const LinkedDB: React.FC = () => {
       
       <div className="content-body" style={{ padding: '0', overflowX: 'auto', display: 'flex' }}>
         {showSettings && activeView && (
-          <div style={{ width: '250px', backgroundColor: 'var(--bg-surface)', borderRight: '1px solid var(--border-color)', padding: '20px', flexShrink: 0, overflowY: 'auto' }}>
-            <h4 style={{ marginBottom: '15px' }}>表示カラム設定 (ドラッグで並び替え)</h4>
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEndColumns}>
-              <SortableContext items={activeView.columns.map(c => c.id)} strategy={verticalListSortingStrategy}>
-                <div style={{ fontSize: '13px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {activeView.columns.map(col => (
-                    <SortableItem key={col.id} id={col.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'grab', padding: '4px', backgroundColor: 'var(--bg-base)', borderRadius: '4px', border: '1px solid var(--border-color)' }}>
-                      <GripVertical size={14} color="var(--text-muted)" />
-                      <input 
-                        type="checkbox" 
-                        checked={col.visible}
-                        onChange={(e) => {
-                          const newCols = activeView.columns.map(c => c.id === col.id ? { ...c, visible: e.target.checked } : c);
-                          updateView(activeView.id, { columns: newCols });
-                        }}
-                      />
-                      <span style={{ flexGrow: 1 }}>{col.id}</span>
-                    </SortableItem>
-                  ))}
-                </div>
-              </SortableContext>
-            </DndContext>
-            <FilterSortBuilder view={activeView} onUpdate={(updates) => updateView(activeView.id, updates)} />
-          </div>
+          <LinkedDBSettingsPanel
+            activeView={activeView}
+            onUpdateView={(updates) => updateView(activeView.id, updates)}
+          />
         )}
         
         <div style={{ flexGrow: 1, overflowX: 'auto' }}>

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useDataStore } from '../store/dataStore';
 import { useAppStore } from '../store/appStore';
-import DataTable from './DataTable'; // We will create this next
+import DataTable from './DataTable';
 import { v4 as uuidv4 } from 'uuid';
 
 const MainDB: React.FC = () => {

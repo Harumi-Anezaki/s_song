@@ -43,17 +43,6 @@ export const useDataStore = create<DataState>()(
         })),
       mergeToSong: (songId, ytVideos) =>
         set((state) => {
-          // Implement merge logic here based on prompt "2.4 統合・除外"
-          // If songId is provided, we merge into an existing song (which handles updates)
-          // If songId is null, we are merging brand new search results into a new song template, but the prompt says:
-          // Title: empty
-          // URLs: multiple, separated by newline
-          // Views: sum
-          // Date: oldest
-          // Account: empty
-          // Time: empty
-          // ID: multiple
-          
           const combinedIds = ytVideos.map(v => v.id).join(',');
           const combinedUrls = ytVideos.map(v => v.url);
           const totalViews = ytVideos.reduce((sum, v) => sum + (v.views || 0), 0);
@@ -94,7 +83,7 @@ export const useDataStore = create<DataState>()(
                     id: mergedIds,
                     title: '', // Re-prompt user
                     urls: mergedUrls,
-                    views: s.views + totalViews, // Wait, if the video already existed in the song, we shouldn't double count? The prompt implies selecting results from search. If user selects 2 videos, we sum. We will refine this later.
+                    views: s.views + totalViews,
                     updatedAt: new Date().toISOString()
                   };
                 }

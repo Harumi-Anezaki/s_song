@@ -4,7 +4,7 @@ export type SongDBUse = '盛上' | '高音練習' | 'おはこ';
 export type SongDBEval1 = '排除';
 
 export interface Song {
-  id: string; // can be comma separated if merged, or just keep one ID and store others? The prompt says "ID: 複数保持する" (Keep multiple). We can store as an array.
+  id: string; // 単一IDまたは統合時のカンマ区切り複数動画ID
   title: string;
   mainSingerId: string;
   subSingerIds: string[];

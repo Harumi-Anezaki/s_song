@@ -24,7 +24,7 @@ const DataTable: React.FC<DataTableProps> = ({ type, data, onSingerUpdate, visib
     type === 'songs' ? hydrateSong(row, singers, songs) : hydrateSinger(row, songs)
   );
 
-  // Column definitions based on type (Simplified version of draggable columns for Phase 3)
+  // カラム定義
   const allSongColumns = [
     { key: 'title', label: '曲名', type: 'text', editable: true },
     { key: 'id', label: 'ID', type: 'text', editable: false },
@@ -138,8 +138,7 @@ const DataTable: React.FC<DataTableProps> = ({ type, data, onSingerUpdate, visib
     if (col.type === 'urls') {
       if (!row[col.key] || row[col.key].length === 0) return '';
       return row[col.key].map((url: string, idx: number) => {
-        // "動画タイトルの冒頭10文字" 
-        // We might not have the title per URL saved separately, so just show a generic link or the row title
+        // 曲名（未設定時はURL）の先頭10文字を表示
         const display = row.title ? row.title.substring(0, 10) : url.substring(0, 10);
         return <div key={idx}><a href={url} target="_blank" rel="noreferrer" style={{ color: 'var(--primary-color)' }}>{display}...</a></div>
       });
